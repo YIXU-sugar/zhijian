@@ -1,5 +1,14 @@
 # 纸间 ZhiJian — 本地论文翻译与对照阅读
 
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.141-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![PyMuPDF](https://img.shields.io/badge/PyMuPDF-1.28-7B2D26)](https://pymupdf.readthedocs.io/)
+[![BabelDOC](https://img.shields.io/badge/BabelDOC-0.6.4-4B5563)](https://github.com/funstory-ai/BabelDOC)
+[![DeepSeek](https://img.shields.io/badge/DeepSeek-Flash-4D6BFE)](https://platform.deepseek.com/)
+[![License](https://img.shields.io/badge/License-AGPL--3.0%20(BabelDOC)-orange)](#7-许可与来源注意)
+
+**PDF 阅读器 + 翻页查词 + 双语对照稿 + 论文问答**，全程本机运行、数据不出本机。
+
 单人本地论文工具：把英文论文变成中文对照稿，原文/译文并排阅读，随手问问题、查联网资料。无账号、无云端上传，全部在本机运行，数据保存在 `data/private`。
 
 ## 目录结构

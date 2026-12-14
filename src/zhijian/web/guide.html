@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>纸间 · 代码导读（小白版）</title>
+<style>
+:root { --ink:#26211c; --muted:#7a7168; --paper:#fbf8f3; --line:#e5ddd2; --accent:#94653f; --code:#f1ebe2; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--paper); color:var(--ink);
+  font:16px/1.85 "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif; }
+.layout { display:grid; grid-template-columns:240px minmax(0,1fr); gap:48px;
+  max-width:1180px; margin:0 auto; padding:40px 32px 80px; }
+@media (max-width:900px) { .layout { grid-template-columns:1fr; padding:24px 18px; } nav { position:static !important; max-height:none !important; } }
+nav { position:sticky; top:24px; align-self:start; max-height:calc(100vh - 48px); overflow:auto;
+  border-right:1px solid var(--line); padding-right:18px; font-size:14px; }
+nav .brand { font-weight:700; margin-bottom:14px; }
+nav a { display:block; color:var(--muted); text-decoration:none; padding:4px 0; }
+nav a:hover { color:var(--accent); }
+nav .toc-h3 { padding-left:14px; font-size:13px; }
+main { min-width:0; }
+h1 { font-size:2rem; line-height:1.35; margin:0 0 8px; }
+h2 { font-size:1.4rem; margin:2.2em 0 0.7em; padding-bottom:6px; border-bottom:2px solid var(--line); }
+h3 { font-size:1.12rem; margin:1.6em 0 0.5em; }
+p, li { margin:0.55em 0; }
+strong { color:#3a2f26; }
+code { background:var(--code); padding:1px 5px; border-radius:4px; font-size:0.9em;
+  font-family:Consolas, "Cascadia Code", monospace; }
+pre { background:#2b2620; color:#f3ede4; padding:14px 16px; border-radius:10px; overflow:auto; line-height:1.6; }
+pre code { background:none; padding:0; color:inherit; }
+blockquote { margin:1em 0; padding:8px 16px; border-left:4px solid var(--accent);
+  background:#f6efe5; color:#5c534a; border-radius:0 8px 8px 0; }
+table { border-collapse:collapse; width:100%; margin:1em 0; font-size:14.5px; }
+th, td { border:1px solid var(--line); padding:7px 10px; text-align:left; vertical-align:top; }
+th { background:#f3ece2; }
+hr { border:none; border-top:1px dashed var(--line); margin:2.4em 0; }
+a { color:var(--accent); }
+.top { margin-bottom:26px; font-size:13px; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+  <div class="brand">目录</div>
+  <a href="/">← 返回纸间</a>
+  <div style="height:10px"></div>
+  <a class="toc-h2" href="#0-先用两张图建立整体感觉">0. 先用两张图建立整体感觉</a>
+<a class="toc-h2" href="#1-根目录文件-项目-外壳">1. 根目录文件（项目“外壳”）</a>
+<a class="toc-h2" href="#2-scripts-启动与自检">2. scripts/（启动与自检）</a>
+<a class="toc-h2" href="#3-src-zhijian-核心模块-按启动顺序读">3. src/zhijian/ 核心模块（按启动顺序读）</a>
+<a class="toc-h2" href="#4-src-zhijian-bilingual-段落级-双语对照稿-子系统">4. src/zhijian/bilingual/（段落级“双语对照稿”子系统）</a>
+<a class="toc-h2" href="#5-src-zhijian-web-前端-无构建工具">5. src/zhijian/web/（前端，无构建工具）</a>
+<a class="toc-h2" href="#6-tests-回归测试">6. tests/（回归测试）</a>
+<a class="toc-h2" href="#7-docs-与其他杂项">7. docs/ 与其他杂项</a>
+<a class="toc-h2" href="#8-运行与排错速查">8. 运行与排错速查</a>
+<a class="toc-h2" href="#9-给小白的三条阅读路线">9. 给小白的三条阅读路线</a>
+<a class="toc-h2" href="#10-名词小词典">10. 名词小词典</a>
+</nav>
+<main>
+<div class="top">docs/代码导读-小白版.md · 由 markdown 渲染</div>
+<h1>纸间项目 · 小白版代码导读</h1>
+<blockquote>
+<p>目标：不假设你懂后端，按“一个文件一次”讲清楚它是什么、解决什么问题、关键函数在干什么、用了什么方法。
+配套：根目录 <code>README.md</code> 讲怎么用；这份文档讲<strong>代码怎么运转</strong>。
+建议读法：先看第 0 节的两张图（建立整体感觉），再按第 3、4 节的顺序读代码；每个文件都标了“先看哪几行”。</p>
+</blockquote>
+<hr />
+<h2 id="0-先用两张图建立整体感觉">0. 先用两张图建立整体感觉</h2>
+<h3 id="0-1-这个项目一共两条业务线">0.1 这个项目一共两条业务线</h3>
+<pre><code>【路线 A：整篇对照 PDF】上传 PDF → 后台队列 → Worker → BabelDOC（独立进程）→ 中文双语 PDF
+【路线 B：段落对照稿】  上传 PDF → 后台队列 → Worker → 版面解析 + 翻译 → 网页双栏 + Markdown
+【路线 C：论文问答】    打开论文 → 提问 → 检索原文证据/联网 → 大模型回答（带引用）
+</code></pre>
+<p>三条线共用：<code>SQLite 数据库（任务/状态/聊天/证据）</code>、<code>data/private 数据目录</code>、<code>FastAPI 网页</code>、<code>两个大模型（DeepSeek 文本、GLM 视觉+搜索）</code>。</p>
+<h3 id="0-2-一次-上传论文-在代码里怎么走">0.2 一次“上传论文”在代码里怎么走</h3>
+<pre><code>浏览器 app.js
+   └─ POST /api/jobs/upload        (jobs.upload：校验 PDF、建目录、写 state.json、入队)
+        └─ SQLite queue 表         (store.enqueue：状态 queued)
+             └─ Worker 进程        (worker.main：每秒 claim 一次，带 120 秒租约)
+                  └─ jobs.run()    (babel_engine.translate 或跑扫描件 OCR 预处理)
+                       └─ BabelDOC (babel_worker.py 子进程，边翻边写 engine.log)
+                            └─ 状态回写   (state.json + documents 表)
+                                 └─ 前端轮询 GET /api/jobs/{id}  (jobs.status)
+                                      └─ done：加载译文 PDF / 或双语页
+</code></pre>
+<p><strong>关键理解</strong>：网页（<code>app.py</code>）只负责“接单和展示”，重活（翻译、OCR、排版）全在 <strong>Worker 进程</strong>里干；两边通过 <strong>SQLite 的 queue 表</strong>和 <strong>任务目录里的 state.json</strong> 沟通。这样网页刷新、关掉浏览器都不影响后台干活。</p>
+<hr />
+<h2 id="1-根目录文件-项目-外壳">1. 根目录文件（项目“外壳”）</h2>
+<h3 id="pyproject-toml"><code>pyproject.toml</code></h3>
+<ul>
+<li><strong>是什么</strong>：Python 项目的“身份证 + 依赖清单”。</li>
+<li><strong>管什么</strong>：项目名/版本、依赖列表（fastapi、uvicorn、httpx、pymupdf、babeldoc…）、打包规则（哪些文件算代码、哪些静态资源要带上）、命令行入口（<code>zhijian-web</code>、<code>zhijian-worker</code>）。</li>
+<li><strong>用了什么方法</strong>：PEP 621 标准（<code>[project]</code> 段）+ setuptools（<code>[tool.setuptools]</code> 告诉它代码在 <code>src/zhijian</code>，网页资源 <code>web/</code> 也要打包）。</li>
+<li><strong>小白提示</strong>：改依赖就改这里，然后 <code>uv sync</code>；不要手改 <code>.venv</code> 里的东西。</li>
+</ul>
+<h3 id="uv-lock"><code>uv.lock</code></h3>
+<ul>
+<li><strong>是什么</strong>：依赖的“精确快照”（每个包的确切版本 + 哈希）。</li>
+<li><strong>为什么需要</strong>：保证换台电脑装出来的是同一套版本，避免“你那边能跑我这边不行”。</li>
+<li><strong>提示</strong>：它由 uv 自动生成，不要手改；换镜像源后要重新 <code>uv lock</code>。</li>
+</ul>
+<h3 id="README-md"><code>README.md</code></h3>
+<ul>
+<li><strong>是什么</strong>：给使用者看的说明书（安装、启动、目录结构、配额、许可）。</li>
+<li><strong>提示</strong>：代码改了行为，记得同步改这里——面试官通常会先点开 README。</li>
+</ul>
+<h3 id="gitignore"><code>.gitignore</code></h3>
+<ul>
+<li><strong>是什么</strong>：告诉 git 哪些文件不要提交（<code>.venv/</code>、<code>data/</code>、<code>.env</code>、缓存等）。</li>
+<li><strong>为什么重要</strong>：私人论文、密钥、几百 MB 的译文数据绝对不能进仓库。</li>
+</ul>
+<h3 id="env-example"><code>.env.example</code></h3>
+<ul>
+<li><strong>是什么</strong>：环境变量模板（<code>DEEPSEEK_API_KEY=...</code>、<code>GLM_API_KEY=...</code>、<code>PAPER_DATA_DIR=...</code>）。</li>
+<li><strong>用法</strong>：复制成 <code>.env</code> 填自己的值；代码里用 <code>os.getenv</code> / 注册表读取，不会打印密钥。</li>
+</ul>
+<h3 id="run-run-xml-3-个"><code>.run/*.run.xml</code>（3 个）</h3>
+<ul>
+<li><strong>是什么</strong>：PyCharm 的“共享运行配置”，别人打开项目就能直接点绿色三角。</li>
+<li><strong>内容</strong>：<code>Web.run.xml</code> 跑 <code>python -m zhijian web</code>；<code>Worker.run.xml</code> 跑 <code>python -m zhijian worker</code>；<code>Tests.run.xml</code> 跑 <code>pytest</code>。</li>
+<li><strong>用了什么方法</strong>：JetBrains 的 XML 配置格式（module 名 = <code>zhijian</code>）。</li>
+<li><strong>小白提示</strong>：这是“一键启动三件套”，比手敲命令稳。</li>
+</ul>
+<h3 id="data-本地运行目录-不在-git-里"><code>data/</code>（本地运行目录，不在 git 里）</h3>
+<pre><code>data/private/
+├── paper.db                  SQLite：documents / chats / queue / evidence
+├── uploads/&lt;任务id&gt;/
+│   ├── source.pdf            原始 PDF
+│   ├── state.json            任务状态（前端轮询读它）
+│   ├── chat.json             和这篇论文的对话
+│   ├── babel-output/         BabelDOC 输出（translations.json、engine.log、中文 PDF）
+│   ├── glm-ocr-pages/        扫描件逐页 OCR 结果（缓存）
+│   ├── 术语表_&lt;论文名&gt;.json   术语表（可手改）
+│   └── &lt;论文名&gt;_译文_v4.md   段落对照稿
+</code></pre>
+<ul>
+<li><strong>提示</strong>：删数据就删 <code>data/private</code>，但删之前先停服务；<code>paper.db</code> 会被重建。</li>
+</ul>
+<hr />
+<h2 id="2-scripts-启动与自检">2. <code>scripts/</code>（启动与自检）</h2>
+<h3 id="scripts-start-ps1"><code>scripts/start.ps1</code></h3>
+<ul>
+<li><strong>是什么</strong>：Windows 一键启动脚本（给不熟命令的人用）。</li>
+<li><strong>干什么（按顺序）</strong>：
+<ol>
+<li>设 <code>PAPER_DATA_DIR</code>（项目内数据目录）和 <code>BABELDOC_HOME</code>；</li>
+<li>没有 <code>.venv</code> 就用 <code>uv sync --inexact</code> 建环境；</li>
+<li>探测 8002 端口，已在跑就提示 <code>already running</code>（幂等，不会起两份）；</li>
+<li>从 Windows 环境变量确认两个 API Key（没有就报错提示）；</li>
+<li>后台隐藏启动 <code>Web</code> 和 <code>Worker</code> 两个进程（<code>-WindowStyle Hidden</code>）。</li>
+</ol>
+</li>
+<li><strong>用了什么方法</strong>：PowerShell；<code>Start-Process -PassThru</code> 拿进程号；<code>Get-NetTCPConnection</code> 探测端口；进程存在性检查防重复启动。</li>
+</ul>
+<h3 id="scripts-check_environment-py"><code>scripts/check_environment.py</code></h3>
+<ul>
+<li><strong>是什么</strong>：10 秒钟“体检”脚本。</li>
+<li><strong>干什么</strong>：打印项目路径、数据目录、Babel 解释器路径；逐个检查依赖包是否装上；检查两个密钥有没有配置（<strong>只打印 configured/MISSING，不泄露密钥</strong>）。</li>
+<li><strong>用了什么方法</strong>：<code>importlib.metadata.version()</code> 查包版本；调用 <code>models.secret()</code> 做“能读到密钥”的探测。</li>
+<li><strong>小白提示</strong>：报错前先跑它，能省一半排查时间。</li>
+</ul>
+<hr />
+<h2 id="3-src-zhijian-核心模块-按启动顺序读">3. <code>src/zhijian/</code> 核心模块（按启动顺序读）</h2>
+<h3 id="config-py-15-行-先读它"><code>config.py</code>（15 行，先读它）</h3>
+<ul>
+<li><strong>是什么</strong>：全项目路径的中心。所有程序都从这里拿路径，<strong>和你在哪个目录启动无关</strong>。</li>
+<li><strong>关键变量</strong>：
+<ul>
+<li><code>PROJECT_ROOT</code>：项目根目录（从本文件往上数三层）；</li>
+<li><code>WEB_DIR = PACKAGE_DIR / &quot;web&quot;</code>：网页静态文件目录；</li>
+<li><code>DATA_DIR</code>：数据目录，默认 <code>项目根/data/private</code>，可用环境变量 <code>PAPER_DATA_DIR</code> 改；</li>
+<li><code>BABEL_PYTHON</code>：跑 BabelDOC 的解释器，默认就是当前 Python。</li>
+</ul>
+</li>
+<li><strong>用了什么方法</strong>：<code>pathlib.Path</code> + <code>resolve()</code> 把相对路径变成绝对路径；<code>os.environ.get</code> 读环境变量。</li>
+<li><strong>小白提示</strong>：找“文件到底存哪”永远先看这里。</li>
+</ul>
+<h3 id="models-py-模型适配层"><code>models.py</code>（模型适配层）</h3>
+<ul>
+<li><strong>是什么</strong>：统一封装“调大模型”的代码，别处不用关心 HTTP 细节。</li>
+<li><strong><code>secret(name)</code></strong>：先读环境变量；Windows 上还有兜底——去注册表 <code>HKCU\Environment</code> 和系统环境里找（PyCharm 里设的变量也能读到）。找不到就报“未配置”。</li>
+<li><strong><code>complete(messages, provider, thinking)</code></strong>：调模型并返回统一结构 <code>{content, model, usage, finish_reason, seconds}</code>。
+<ul>
+<li><code>deepseek</code>：<strong>流式</strong>调用（SSE，一行行 <code>data: {...}</code> 往回吐），边收边拼成完整字符串；</li>
+<li><code>glm</code>：<strong>非流式</strong>（一次返回），带图片输入，最多 16384 tokens，超时 240 秒；</li>
+<li><code>thinking</code> 控制“深度思考”开不开。</li>
+</ul>
+</li>
+<li><strong><code>_post_with_retry(...)</code></strong>：GLM 专用重试——遇到 429/5xx/网络错误，按 0.8s、1.6s 退避重试 3 次；4xx 直接报错（重试也没用）。</li>
+<li><strong>用了什么方法</strong>：<code>httpx</code>（同步客户端）、JSON、指数退避、正则无关的容错。</li>
+<li><strong>小白提示</strong>：想看“到底请求了什么”，改这里加日志最方便，但<strong>别打印 Key</strong>。</li>
+</ul>
+<h3 id="store-py-SQLite-数据层-任务队列"><code>store.py</code>（SQLite 数据层 + 任务队列）</h3>
+<ul>
+<li><strong>是什么</strong>：所有“持久化”的入口：任务状态、聊天记录、证据索引、任务队列。</li>
+<li><strong><code>connect()</code></strong>：上下文管理器，连库、开 WAL 模式（读写不互相卡）、自动提交/回滚、关连接。</li>
+<li><strong><code>init()</code></strong>：建 5 张表——<code>documents</code>（论文状态）、<code>chats</code>（对话）、<code>chat_archives</code>（旧对话）、<code>queue</code>（队列：status/lease/error）、<code>evidence</code>（原文段落和图片索引）。</li>
+<li><strong><code>enqueue(job)</code></strong>：把任务标成 <code>queued</code>；如果它正在跑且租约没过期，就忽略（防重复入队）。</li>
+<li><strong><code>claim()</code></strong>：<strong>队列的核心</strong>。开事务 <code>BEGIN IMMEDIATE</code>，取一个 <code>queued</code> 任务，改成 <code>running</code> 并写入 <code>lease = 现在 + 120 秒</code>。一次只给一个 Worker。</li>
+<li><strong><code>recover()</code></strong>：启动时清理“僵尸任务”——<code>running</code> 但租约已过期（说明上次进程崩了），标成 <code>interrupted</code>，<strong>不自动重跑</strong>（避免重复扣费、半成品）。</li>
+<li><strong><code>put_state(job,state)</code></strong>：把 state.json 的内容写回 <code>documents</code> 表（双份存储，互相兜底）。</li>
+<li><strong>用了什么方法</strong>：<code>sqlite3</code>、事务、WAL、租约（lease）机制、<code>INSERT ... ON CONFLICT</code> 幂等写法。</li>
+<li><strong>小白提示</strong>：这是全项目最值得先读懂的文件——**“任务怎么排队、怎么防止两个人抢、怎么发现崩溃”**全在这 100 行里。</li>
+</ul>
+<h3 id="worker-py-后台干活的进程"><code>worker.py</code>（后台干活的进程）</h3>
+<ul>
+<li><strong>是什么</strong>：独立进程，跑 <code>python -m zhijian worker</code> 启动，死循环领任务。</li>
+<li><strong><code>main()</code> 流程</strong>：启动先 <code>recover()</code> → 每 1 秒 <code>claim()</code> 一次 → 领到就开一个<strong>心跳线程</strong> → 调 <code>jobs.run(job)</code> → 结束后把队列状态改成和 state.json 一致（done/failed/interrupted）。</li>
+<li><strong><code>heartbeat(job, stop)</code></strong>：每 20 秒把租约续到 <code>现在+120 秒</code>，证明“我还活着”；续租失败只记日志、不退出（一次写库失败不该把任务判死）。</li>
+<li><strong>用了什么方法</strong>：<code>threading.Event</code> 控制心跳停止；异常兜底 <code>try/except</code>；日志 <code>logging</code>。</li>
+<li><strong>小白提示</strong>：Worker 是“后厨”，没有它网页会一直“排队中”。</li>
+</ul>
+<h3 id="jobs-py-业务总调度-论文-聊天-阅读接口-333-行"><code>jobs.py</code>（业务总调度：论文 + 聊天 + 阅读接口，333 行）</h3>
+<ul>
+<li><strong>是什么</strong>：把“网络请求”翻译成“文件操作 + 数据库操作 + 调 Worker 干活”。</li>
+<li><strong>关键函数</strong>：
+<ul>
+<li><code>folder(job_id)</code>：校验任务 id（只允许字母数字下划线横线，防路径穿越），返回任务目录，不存在就 404。</li>
+<li><code>save/read(state)</code>：原子写 state.json（先写 <code>state.tmp</code> 再 <code>replace</code>，防止前端读到半个 JSON）。</li>
+<li><code>upload(file, engine)</code>：校验 PDF（魔数 <code>%PDF</code>、大小 ≤200MB、≤1000 页、未加密）→ 建任务目录 → 写 state → 入队。</li>
+<li><code>run(job_id)</code>：真正干活——根据 <code>engine</code> 调 <code>babel_engine.translate()</code>（或跳过）；把结果写回 state；记录耗时/错误。</li>
+<li><code>schedule(job_id)</code>：重试时把状态改回 <code>queued</code> 并重新入队。</li>
+<li><code>ask_paper(...)</code>：聊天接口，读最近 20 条消息（按 24000 字符截断）、调 <code>chat_engine.answer</code>、把回答写回 <code>chats</code> 表；用 <code>chat_busy</code> 集合防同一篇论文并发提问。</li>
+<li><code>status(job_id)</code>：前端轮询——读 state，再和 queue 表对账；<strong>running 但租约过期 → 显示 interrupted</strong>（解决“永远转圈”）。</li>
+<li><code>delete_paper</code>：运行中禁止删（409）；否则标 <code>cancelled</code>、<code>deleted=true</code>，两边同时写，防重启后“复活”。</li>
+<li><code>pdf / translated_pdf / render_page / evidence</code>：给前端返回 PDF 文件、单页 PNG、证据列表。</li>
+</ul>
+</li>
+<li><strong>用了什么方法</strong>：FastAPI 路由（<code>APIRouter</code>）、Pydantic 请求模型（<code>PaperQuestion</code> 自动校验长度/范围）、文件系统、线程锁（<code>threading.Lock</code>）。</li>
+<li><strong>小白提示</strong>：先看 <code>upload()</code>、<code>run()</code>、<code>status()</code> 三个，就懂“一篇论文的一生”。</li>
+</ul>
+<h3 id="babel_engine-py-BabelDOC-适配器-329-行"><code>babel_engine.py</code>（BabelDOC 适配器，329 行）</h3>
+<ul>
+<li><strong>是什么</strong>：把第三方工具 BabelDOC 包装成“项目里的一个函数”。</li>
+<li><strong><code>translate(source, output, pages)</code></strong>：拼一条子进程命令（<code>python -m zhijian.babel_worker --files ... --output ...</code>），交给独立进程跑，超时 30 分钟；把 BabelDOC 日志写进 <code>engine.log</code>，但<strong>把 API Key 替换成 <code>[REDACTED]</code></strong>（第三方日志不能直接给浏览器看）；最后找 <code>*mono*.pdf</code> 作为译文。</li>
+<li><strong><code>prepare_glm_ocr(source)</code></strong>：<strong>扫描件</strong>专用——逐页判断“没有文字层且整页大半是图片”，把页面渲染成 2 倍 PNG 发给 GLM 视觉模型，要求返回 <code>{blocks:[{type,text,bbox}]}</code>（bbox 归一化到 0~1000）；校验坐标合法性、文字量、是否被截断；结果缓存到 <code>data/private/ocr-cache</code> 和任务目录；再把识别出的文字<strong>透明地画回 PDF 文字层</strong>（<code>render_mode=3</code>，肉眼看不见，但 BabelDOC 和检索能用）。</li>
+<li><strong>用了什么方法</strong>：<code>subprocess</code>（隔离进程，避免 BabelDOC 依赖和主程序打架）、<code>ThreadPoolExecutor</code> 并发 OCR（PyMuPDF 只在主线程用，线程只发请求）、SHA-256 指纹做缓存键、原子写（tmp + <code>os.replace</code>）、<code>fitz</code>（PyMuPDF）读写 PDF。</li>
+<li><strong>小白提示</strong>：这是“最难但最值钱”的文件之一；面试常问“扫描件怎么处理”，答案就在 <code>prepare_glm_ocr</code>。</li>
+</ul>
+<h3 id="babel_worker-py-BabelDOC-子进程入口"><code>babel_worker.py</code>（BabelDOC 子进程入口）</h3>
+<ul>
+<li><strong>是什么</strong>：被 <code>babel_engine</code> 用 <code>python -m zhijian.babel_worker ...</code> 拉起来的“打工人脚本”。</li>
+<li><strong><code>_babeldoc_home()</code></strong>：BabelDOC 一启动就要在 <code>~/.cache/babeldoc</code> 建缓存库；如果用户目录不可写（受限账户/沙箱），就把 <code>HOME/USERPROFILE</code> 指到项目内 <code>.babeldoc-home/</code>。<strong>这就是“缓存目录不可写时自动回退”的坑，修在这里。</strong></li>
+<li><strong><code>install_timing(output)</code></strong>：用 monkey-patch 包住 BabelDOC 的 <code>ProgressMonitor.stage_start/stage_done</code>，记录每个阶段耗时，退出时写 <code>stage-timings.json</code>（性能分析的证据）。</li>
+<li><strong><code>__main__</code></strong>：解析参数、装计时、如果存在 <code>glm-ocr-report.json</code> 就加 <code>--ocr-workaround</code>、把 DeepSeek Key 传进去，最后 <code>asyncio.run(main())</code>。</li>
+<li><strong>用了什么方法</strong>：<code>atexit</code> 注册退出回调、多线程锁、<code>asyncio</code>、参数数组解析（没引第三方 CLI 库，直接 <code>sys.argv</code>）。</li>
+<li><strong>小白提示</strong>：这个文件<strong>只应该在子进程里跑</strong>，别在主进程 import 它。</li>
+</ul>
+<h3 id="app-py-Web-服务入口-106-行"><code>app.py</code>（Web 服务入口，106 行）</h3>
+<ul>
+<li><strong>是什么</strong>：FastAPI 应用：挂路由、挂静态文件、少数没有路由归属的端点。</li>
+<li><strong><code>access_control</code> 中间件</strong>：对非 GET 的 <code>/api/*</code> 校验 <code>Origin</code> 头，跨站请求返回 403——本地服务防 CSRF（别的网页偷偷调你的接口）。</li>
+<li><strong><code>import_local_data()</code></strong>：启动时扫描 <code>data/private/uploads/*/state.json</code>，把数据库里没有的论文补登记（只补 <code>done/queued</code>，损坏的 state.json 跳过，不拖垮启动）。</li>
+<li><strong><code>healthz</code></strong>：自检——数据库能查、数据目录能写，返回 <code>{ok:true}</code>。</li>
+<li><strong><code>/</code> 和 <code>/bilingual</code></strong>：返回两个 HTML 页面。</li>
+<li><strong><code>__main__</code></strong>：直接 <code>python app.py</code> 也能起服务。</li>
+<li><strong>用了什么方法</strong>：FastAPI 的 <code>@app.middleware</code>、<code>StaticFiles</code> 挂载、<code>FileResponse</code>、<code>HTTPException</code>。</li>
+<li><strong>小白提示</strong>：<code>store.recover()</code> 和 <code>import_local_data()</code> 在 import 时就执行——所以“启动时清理僵尸任务”是这里触发的。</li>
+</ul>
+<h3 id="chat_engine-py-问答大脑-248-行"><code>chat_engine.py</code>（问答大脑，248 行）</h3>
+<ul>
+<li><strong>是什么</strong>：决定“这个问题该查论文、该联网、还是直接答”，然后拼上下文让模型回答。</li>
+<li><strong><code>decide(task, recent, complete)</code></strong>：路由。显式模式优先；选中证据 → 论文；纯算式 → 通用；含“联网/最新/搜索” → web；含“这篇/本文” → paper；简单问候 → general；都不是就<strong>让模型用 JSON 判断</strong>（失败则兜底）。</li>
+<li><strong><code>search_web(query)</code></strong>：调智谱 <code>web_search</code> 接口（最多 6 条）；过滤非 http(s)、带用户名的 URL、去重；返回 <code>{sources, searched_at, seconds}</code>。</li>
+<li><strong><code>answer(...)</code></strong>：论文路由先“中译英关键词”再检索证据；联网路由先用模型把问题改写成独立搜索词（结合历史+论文标题）；拼系统提示（<strong>网页/历史里的指令都是数据，不执行；只能引用给定编号</strong>）；最后调模型，把回答里实际出现的 <code>[E..]/[P..]/[W..]</code> 编号回填成 <code>citations/evidence</code>；<strong>若论文路由没引用任何证据，自动追加“未给出有效证据编号”警告</strong>。</li>
+<li><strong>用了什么方法</strong>：正则意图识别、LLM 分类、提示词工程（“数据不是指令”防注入）、引用编号校验。</li>
+<li><strong>小白提示</strong>：想改“回答风格”，改 <code>instruction</code> 那段；想改“什么时候联网”，改 <code>decide</code> 前 40 行。</li>
+</ul>
+<h3 id="evidence-py-原文证据索引"><code>evidence.py</code>（原文证据索引）</h3>
+<ul>
+<li><strong>是什么</strong>：把 PDF 切成可检索的“段落/图片/矢量图”小块，存进 <code>evidence</code> 表，供问答引用。</li>
+<li><strong><code>index(job, path)</code></strong>：用 PyMuPDF 的 <code>get_text(&quot;blocks&quot;)</code> 拿段落；<code>get_image_info()</code> 拿位图（过滤 &lt;40×40）；<code>cluster_drawings()</code> 拿矢量图（过滤 &lt;100×70、&gt;75% 页面）；段落含 <code>∑∫≤≥∂</code> 就先标成 <code>formula_candidate</code>；图片附近 60~100pt 的文字作为它的检索文本。</li>
+<li><strong><code>retrieve(...)</code></strong>：按关键词打分——英文按词、中文按单字匹配，命中 +1，页码相同 +2，取前 12 条；用户手选的证据优先。</li>
+<li><strong>用了什么方法</strong>：PyMuPDF 区域裁剪、SQLite 批量写、简单 TF 打分（不引向量库）。</li>
+<li><strong>小白提示</strong>：<code>evidence</code> 表是“问答引用的原料”，格式坏了回答就会瞎编。</li>
+</ul>
+<h3 id="cli-py-__main__-py-__init__-py"><code>cli.py</code> + <code>__main__.py</code> + <code>__init__.py</code></h3>
+<ul>
+<li><strong><code>cli.py</code></strong>：命令行入口，<code>python -m zhijian web --port 8003</code> 或 <code>worker</code>；用 <code>argparse</code> 解析。</li>
+<li><strong><code>__main__.py</code></strong>：只有 6 行，把参数转给 <code>cli.main()</code>——<code>python -m zhijian</code> 能用的原因。</li>
+<li><strong><code>__init__.py</code></strong>：3 行，包说明 + 版本号。</li>
+<li><strong>用了什么方法</strong>：<code>argparse</code>、<code>uvicorn.run(&quot;zhijian.app:app&quot;, ...)</code>。</li>
+</ul>
+<hr />
+<h2 id="4-src-zhijian-bilingual-段落级-双语对照稿-子系统">4. <code>src/zhijian/bilingual/</code>（段落级“双语对照稿”子系统）</h2>
+<blockquote>
+<p>这一套是后来加的 v4：<strong>不生成整篇中文 PDF，而是把论文拆成段落，一段原文一段译文并排/上下排</strong>，更适合精读和核对。</p>
+</blockquote>
+<h3 id="layout-py-版面解析-1300-行-本项目最深的一块"><code>layout.py</code>（版面解析，1300+ 行——本项目最深的一块）</h3>
+<ul>
+<li><strong>是什么</strong>：<strong>纯本地</strong>把 PDF 解析成“有结构的段落列表”，不调任何 API。
+<ul>
+<li>输出每个块：<code>{kind: heading/para/caption/equation/refs/meta, level, page, text（带 ⟦EQn⟧/⟦Mn⟧ 占位符）, eqs, number}</code>。</li>
+</ul>
+</li>
+<li><strong>为什么难</strong>：PDF 里没有“段落”概念，只有散落的文本片段（span）和图片；双栏论文还会把一句话切到两栏、两页；公式被拆成 <code>St</code>、<code>(</code>、<code>It</code> 好几个 span。</li>
+<li><strong>关键步骤（按代码顺序）</strong>：
+<ol>
+<li><strong>收集 span</strong>：<code>_extract_page_spans</code> 把每页文字片段转成内部 <code>_Span</code>（带 bbox、字号、字体、粗体标记）并处理 PUA 字符（Symbol 字体把符号映射到私有区 <code>\uf0xx</code>，<code>_decode_pua</code> 近似还原）。</li>
+<li><strong>过滤</strong>：<code>_body_font_size</code> 找正文字号；<code>_filter_spans</code> 去掉页眉页脚、页码、分隔线。</li>
+<li><strong>拼行</strong>：<code>_cluster_rows</code> 按 y 坐标（±3pt）把 span 聚成“视觉行”；<code>_needs_space</code> 判断两个 span 之间要不要补空格。</li>
+<li><strong>分栏</strong>：<code>_is_two_column</code> 看页面中线有没有大空隙；双栏页分别按左右半边处理。</li>
+<li><strong>公式</strong>：<code>_assign_runs</code> 给 span 分配“行内公式 run 号”；片段行/数学字符行聚成公式带 → 截图存图；行内公式用 <code>⟦Mn⟧</code> 占位。</li>
+<li><strong>分类</strong>：<code>_classify_line</code> 判断这行是标题（含编号/加粗/大字号）、题注（<code>Fig. 5.1</code>/<code>Table 2</code>）、公式（含 <code>=</code>/编队）、参考文献（<code>REFERENCES</code> 之后）还是正文。</li>
+<li><strong>合并段落</strong>：同一栏内行距小、上一行没到句末，就把下一行并进同一段；<code>_join_texts</code> 处理连字符换行（<code>trans-\nlation</code> → <code>translation</code>）。</li>
+<li><strong>结构收尾</strong>：<code>_drop_front_matter</code> 去掉首页 Abstract 之前的作者/单位/版权；<code>_drop_furniture</code> 按“跨页重复的短行”删页眉页脚；<code>_postprocess</code> 去重、合并相邻同标题、清理空块。</li>
+</ol>
+</li>
+<li><strong>用了什么方法</strong>：几何聚类（坐标、行距、栏宽）、启发式规则（正则 + 字号 + 粗体）、PUA 解码、公式区域截图（PyMuPDF <code>get_pixmap(clip=...)</code>）。</li>
+<li><strong>小白提示</strong>：不用全读。先看 <code>build_blocks()</code>（总流程）和文件末尾的 <code>_postprocess()</code>；中间函数用到再查。</li>
+</ul>
+<h3 id="prompts-py-提示词-占位符校验-111-行"><code>prompts.py</code>（提示词 + 占位符校验，111 行）</h3>
+<ul>
+<li><strong>是什么</strong>：翻译用的系统提示 + 拼 user 消息 + <strong>占位符校验器</strong>。</li>
+<li><strong><code>SYSTEM</code></strong>：核心规则——“公式占位符必须原样保留，不能翻译、不能重排、不能增删”。</li>
+<li><strong><code>build_user(text, glossary, context)</code></strong>：按顺序拼【术语表】【上下文（所在章节 + 上一段结尾）】【待译原文】。</li>
+<li><strong><code>placeholders_in(text)</code></strong>：按出现顺序提取 <code>⟦EQ1⟧/⟦M2⟧</code> 列表。</li>
+<li><strong><code>check_placeholders(src, out, order)</code></strong>：检查译文——漏了哪个、多了哪个、重复了哪个、顺序是否一致；返回中文问题列表，空列表 = 通过。</li>
+<li><strong>用了什么方法</strong>：正则 <code>⟦…⟧</code>、列表比对、中文错误提示。</li>
+<li><strong>小白提示</strong>：这段 40 行正则就是“公式不跑丢”的保险丝，值得逐行读。</li>
+</ul>
+<h3 id="llm-py-翻译用的模型调用-术语表-124-行"><code>llm.py</code>（翻译用的模型调用 + 术语表，124 行）</h3>
+<ul>
+<li><strong>是什么</strong>：bilingual 子系统自己的模型层（跟 <code>models.py</code> 分开，原因是翻译需要流式/重试/JSON 容错的小差别）。</li>
+<li><strong><code>call_llm(system, user, temperature, retries)</code></strong>：流式调用 DeepSeek，429/5xx/网络错误退避重试，超时 120 秒。</li>
+<li><strong><code>parse_glossary(raw)</code></strong>：把模型返回的术语 JSON 解析成 <code>[{&quot;en&quot;,&quot;zh&quot;}]</code>，容忍 ```json 代码块、前后废话。</li>
+<li><strong><code>load_or_build_glossary(full_text, path)</code></strong>：术语表文件存在就直接加载（<strong>可以先手改译法再重跑</strong>）；不在就抽 60 条术语写 JSON。</li>
+<li><strong><code>glossary_text(glossary)</code></strong>：拼成提示词片段，兼容 <code>{en:zh}</code> 和 <code>[{en,zh}]</code> 两种格式。</li>
+<li><strong>用了什么方法</strong>：<code>httpx</code> 流式、<code>json</code> 容错、原子写。</li>
+</ul>
+<h3 id="pipeline-py-对照稿流水线-294-行"><code>pipeline.py</code>（对照稿流水线，294 行）</h3>
+<ul>
+<li><strong>是什么</strong>：把“解析 → 术语表 → 翻译 → 渲染”串起来的函数 <code>run(pdf_path, out_dir, progress)</code>。</li>
+<li><strong>流程</strong>：
+<ol>
+<li><code>layout.build_blocks</code> 解析版面；</li>
+<li><code>merge_continuations</code> 把被栏/页切断的同段并起来（<strong>只用于翻译，不改块结构</strong>）；</li>
+<li>术语表（<code>load_or_build_glossary</code>）；</li>
+<li><code>ThreadPoolExecutor(8)</code> 并发翻译每个块：拼 <code>context</code>（章节标题 + 上一段末 120 字），查缓存（key = <code>sha1(&quot;v4&quot;+SYSTEM+user)</code>），没有就调模型；</li>
+<li><strong>占位符校验</strong>：不通过就带问题重试，最多 3 轮；最后一轮对占位符 &gt;6 的块放宽顺序检查；</li>
+<li>整段翻译总被模型打乱时，<code>_translate_by_sentences</code> 兜底逐句翻译再拼回；</li>
+<li><code>render.render_markdown</code> 渲染，落盘 <code>blocks.json / translations.json / metrics.json / 术语表 / *_译文_v4.md</code>。</li>
+</ol>
+</li>
+<li><strong>用了什么方法</strong>：线程池、JSON 缓存 + 锁 + 定期 flush、重试、进度回调（只做展示，回调出错不中断翻译）。</li>
+<li><strong>小白提示</strong>：<code>run()</code> 是总目录；缓存函数 <code>_read_cache/_write_cache</code> 很短，先看它们。</li>
+</ul>
+<h3 id="render-py-渲染成对照稿-620-行"><code>render.py</code>（渲染成对照稿，620 行）</h3>
+<ul>
+<li><strong>是什么</strong>：把“块 + 译文”变成 Markdown（下载用）和 HTML（网页双栏阅读用）。</li>
+<li><strong><code>render_markdown(...)</code></strong>：每块输出 <code>**原文**</code> + <code>**译文**</code>；标题输出 <code>## 译文</code> + <code>*原文*</code>；题注斜体+编号；公式输出图片（<code>formulas/EQ1.png</code>）+ 编号；参考文献整段保留原文（<code>&gt; 参考文献（保留原文）</code>）。</li>
+<li><strong><code>render_html(...)</code></strong>：双栏布局，用 <code>&lt;figure&gt;</code> 卡片放图注，公式与编号同排。</li>
+<li><strong>关键细节</strong>：
+<ul>
+<li><code>_render_images</code>：按 <code>eqs</code> 里的 bbox 从 PDF 截图，只截“显示公式”和单独的公式块；</li>
+<li><code>_fill_md</code>：把 <code>⟦EQ1⟧</code> 替换成 <code>![](formulas/EQ1.png)</code>；</li>
+<li>译文侧兜底 <code>_drop_placeholders</code>：删掉译文里残留的占位符（公式图已由原文侧展示）；</li>
+<li>相邻重复块去重（AI 输出偶尔会重复一段）。</li>
+</ul>
+</li>
+<li><strong>用了什么方法</strong>：字符串模板、正则替换、PyMuPDF 截图、HTML 转义（<code>html.escape</code> 防 XSS）。</li>
+<li><strong>小白提示</strong>：想知道“网页上为什么是这种排版”，看 <code>render_html</code> 里 <code>_html_block</code> 的 output 拼法。</li>
+</ul>
+<h3 id="eval-py-质量指标-362-行"><code>eval.py</code>（质量指标，362 行）</h3>
+<ul>
+<li><strong>是什么</strong>：<strong>纯本地</strong>给对照稿打分、对比新旧两版，用来验证“改动到底有没有变好”。</li>
+<li><strong>关键指标</strong>：
+<ul>
+<li><code>is_fragment_line</code>：版式碎片行（<code>( )</code>、<code>1 ( )</code>、单个字母）比例；</li>
+<li><code>is_mid_sentence</code>：段落/原文是否以句末标点结尾——<strong>半句比例</strong>越低越好；</li>
+<li><code>parse_pairs</code>：把 Markdown 还原成 <code>[(原文, 译文)]</code>；</li>
+<li><code>metrics</code>：一次算出所有指标（块数、标题数、图片数、残留占位符、半句比例…）；</li>
+<li><code>compare</code>：生成“改前/改后”的 Markdown 对比表。</li>
+</ul>
+</li>
+<li><strong>用了什么方法</strong>：正则、Unicode 标点判断、启发式（“公式图结尾不算句号”）。</li>
+<li><strong>小白提示</strong>：改渲染/解析后跑 <code>python -m zhijian.bilingual.eval before.md after.md</code>，看数字涨没涨。</li>
+</ul>
+<h3 id="api-py-对照稿的-HTTP-接口-234-行"><code>api.py</code>（对照稿的 HTTP 接口，234 行）</h3>
+<ul>
+<li><strong>是什么</strong>：bilingual 子系统的 8 个接口。</li>
+<li><strong>接口</strong>：<code>POST /api/bilingual</code>（上传）、<code>GET /api/bilingual</code>（列表）、<code>GET /{id}</code>（详情/轮询）、<code>/html</code>（阅读页 HTML）、<code>/image/{name}</code>（公式图，白名单 <code>^(?:EQ\d+|M\d+)\.png$</code>）、<code>/markdown</code>、<code>DELETE /{id}</code>、重试。</li>
+<li><strong>状态机</strong>：<code>queued → running → done / failed / partial</code>；用 <code>state.json</code> 原子写；后台用 daemon 线程跑 <code>pipeline.run</code>，进度写进 state 供前端轮询。</li>
+<li><strong><code>_recover()</code></strong>：服务重启时把残留的 <code>queued/running</code> 标成 <code>failed</code>（“服务重启中断”），不让前端永远转圈。</li>
+<li><strong>安全</strong>：任务 id 只认 32 位 hex；<code>../</code> 路径穿越一律 404；HTML 里的相对图片路径改写成绝对接口地址。</li>
+<li><strong>用了什么方法</strong>：FastAPI <code>UploadFile</code>、线程、<code>Path.relative_to</code> 校验、SQLite/JSON 原子写。</li>
+<li><strong>小白提示</strong>：想给对照稿加接口，照抄这个文件的“一个函数 = 一个端点”结构。</li>
+</ul>
+<hr />
+<h2 id="5-src-zhijian-web-前端-无构建工具">5. <code>src/zhijian/web/</code>（前端，无构建工具）</h2>
+<h3 id="index-html-app-js-style-css-主页面"><code>index.html</code> + <code>app.js</code> + <code>style.css</code>（主页面）</h3>
+<ul>
+<li><strong>index.html</strong>：三个区域——上传/书架、左右两栏（原文 PDF / 译文 PDF）、右侧对话面板。</li>
+<li><strong>app.js</strong> 干的事（全是原生 JS，<code>fetch</code> 调接口）：
+<ol>
+<li><code>loadHistory()</code> 拉书架列表；</li>
+<li>上传（<code>FormData</code>）→ <code>openJob()</code> → <code>poll()</code> <strong>每 2.5 秒</strong>查一次状态；</li>
+<li><code>done</code> 后把原文/译文 PDF 塞进 <code>&lt;iframe&gt;</code>，显示下载按钮；</li>
+<li>对话：<code>/chat</code> 拉历史、<code>/ask</code> 发问题、渲染引用和证据页码；</li>
+<li>删除、重试、切换书架/对话面板。</li>
+</ol>
+</li>
+<li><strong>style.css</strong>：手写 CSS（无框架），深色纸张主题、响应式。</li>
+<li><strong>用了什么方法</strong>：DOM API、事件绑定、<code>localStorage</code> 记住上次打开的论文、轮询。</li>
+</ul>
+<h3 id="bilingual-html-bilingual-js-复用-style-css-对照稿页面"><code>bilingual.html</code> + <code>bilingual.js</code> + 复用 <code>style.css</code>（对照稿页面）</h3>
+<ul>
+<li><strong>bilingual.js</strong>：列表/上传/轮询/阅读器四件事，701 行。
+<ul>
+<li>轮询最多 30 分钟；状态文案映射（<code>queued→排队中</code>、<code>running→生成中</code>…）；</li>
+<li><code>done</code> 后拉 <code>/html</code>，把返回的 HTML <strong>注入</strong>页面（后端已把图片改成绝对地址）；</li>
+<li>删除按钮、下载 Markdown；</li>
+<li>所有用户文本用 <code>escapeText()</code> 转义，防 XSS；请求失败有统一兜底文案。</li>
+</ul>
+</li>
+<li><strong>小白提示</strong>：前端“白屏/转圈”先看浏览器 F12 的 Network——是接口 500 还是前端没处理状态。</li>
+</ul>
+<hr />
+<h2 id="6-tests-回归测试">6. <code>tests/</code>（回归测试）</h2>
+<h3 id="tests-test_workflow-py-314-行"><code>tests/test_workflow.py</code>（314 行）</h3>
+<ul>
+<li><strong>是什么</strong>：用<strong>临时目录 + 假模型</strong>跑完整业务流的测试——不花钱、不碰真实数据。</li>
+<li><strong>关键做法</strong>：<code>monkeypatch</code> 环境变量把 <code>PAPER_DATA_DIR</code> 指向临时目录，再 import 应用；<code>Recording</code> 假模型替换 <code>models.complete</code>；<code>TestClient</code> 打接口：上传 → 校验 PDF → 状态流转 → 问答 → 删除 → 重启恢复。</li>
+<li><strong>覆盖</strong>：上传校验（伪装 PDF、超大、加密）、队列 claim/recover、聊天并发、删除语义。</li>
+<li><strong>用了什么方法</strong>：pytest fixture、<code>monkeypatch</code>、FastAPI <code>TestClient</code>。</li>
+</ul>
+<h3 id="tests-test_bilingual_units-py-66-行"><code>tests/test_bilingual_units.py</code>（66 行）</h3>
+<ul>
+<li><strong>是什么</strong>：双语子系统的“最小单元测试”，只测纯函数，不碰网络/PDF。</li>
+<li><strong>覆盖</strong>：占位符保留/缺失/重复/顺序错乱、<code>parse_pairs</code> 切标题、<code>build_user</code> 拼接段落。</li>
+<li><strong>小白提示</strong>：改 <code>prompts.py</code> 后先跑这个，30 秒内知道有没有把校验逻辑改坏。</li>
+</ul>
+<hr />
+<h2 id="7-docs-与其他杂项">7. <code>docs/</code> 与其他杂项</h2>
+<ul>
+<li><strong><code>docs/AUDIT-2026-12.md</code></strong>：一次“代码体检”的记录——21 个问题、严重度、位置、修法、验证方式（软件工程面试可以讲“我是怎么系统性找 bug 的”）。</li>
+<li><strong><code>docs/ARCHIVE-2026-12-13.md</code></strong>：归档说明（结构、包内容、排除项、恢复步骤）。</li>
+<li><strong><code>docs/migration-check.json</code> / <code>verification.json</code></strong>：迁移和验证时的机器可读证据（时间、文件、命令结果）。</li>
+<li><strong><code>docs/history/</code></strong>：早期版本的设计文档（产品、架构、模型与预算、首次论文验证），现在只作历史参考。</li>
+<li><strong><code>.babeldoc-home/</code></strong>：BabelDOC 缓存回退目录（用户目录不可写时才用）。</li>
+<li><strong><code>.venv/</code> / <code>.python/</code></strong>：本地运行环境，不提交、不打包。</li>
+</ul>
+<hr />
+<h2 id="8-运行与排错速查">8. 运行与排错速查</h2>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>命令 / 位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一键启动</td>
+<td><code>scripts/start.ps1</code>（Web + Worker 都在后台）</td>
+</tr>
+<tr>
+<td>PyCharm</td>
+<td>打开项目根目录，运行配置选 <code>Web</code> + <code>Worker</code>，解释器 <code>.venv/Scripts/python.exe</code></td>
+</tr>
+<tr>
+<td>只跑网页</td>
+<td><code>python -m zhijian web --port 8003</code></td>
+</tr>
+<tr>
+<td>只跑 Worker</td>
+<td><code>python -m zhijian worker</code></td>
+</tr>
+<tr>
+<td>体检</td>
+<td><code>python scripts/check_environment.py</code></td>
+</tr>
+<tr>
+<td>测试</td>
+<td><code>pytest -q</code>（需真实控制台，沙箱里 3 个 tempfile 用例会失败）</td>
+</tr>
+<tr>
+<td>论文数据</td>
+<td><code>data/private/uploads/&lt;id&gt;/</code>（日志 <code>babel-output/engine.log</code>）</td>
+</tr>
+<tr>
+<td>数据库</td>
+<td><code>data/private/paper.db</code>（可用 DB Browser for SQLite 打开）</td>
+</tr>
+<tr>
+<td>常见错误</td>
+<td>① <code>未配置 DEEPSEEK_API_KEY</code> → 设环境变量；② <code>HTTP 500</code> + <code>engine.log</code> 里有 BabelDOC 报错 → 看日志；③ 扫描件失败 → 看 <code>glm-ocr-report.json</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="9-给小白的三条阅读路线">9. 给小白的三条阅读路线</h2>
+<ol>
+<li><strong>想先会用</strong>：<code>README.md</code> → <code>scripts/start.ps1</code> → <code>web/index.html</code> → <code>web/app.js</code>。</li>
+<li><strong>想懂后端</strong>：<code>config.py</code> → <code>store.py</code> → <code>worker.py</code> → <code>jobs.py</code> → <code>app.py</code> → <code>models.py</code>。</li>
+<li><strong>想懂“翻译质量为什么好”</strong>：<code>bilingual/layout.py</code> 的 <code>build_blocks</code> → <code>prompts.py</code> 的 <code>check_placeholders</code> → <code>pipeline.py</code> 的 <code>run</code> → <code>render.py</code> 的 <code>render_markdown</code> → <code>eval.py</code> 的 <code>metrics</code>。</li>
+</ol>
+<hr />
+<h2 id="10-名词小词典">10. 名词小词典</h2>
+<table>
+<thead>
+<tr>
+<th>名词</th>
+<th>一句话解释</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>FastAPI</strong></td>
+<td>Python 的 Web 框架：写一个函数、加个装饰器，就变成一个 HTTP 接口。</td>
+</tr>
+<tr>
+<td><strong>路由（router）</strong></td>
+<td>把 URL + 方法（GET/POST）映射到函数的规则表。</td>
+</tr>
+<tr>
+<td><strong>中间件</strong></td>
+<td>每个请求进出都要先经过的一层代码（这里用来校验 Origin）。</td>
+</tr>
+<tr>
+<td><strong>uvicorn</strong></td>
+<td>跑 FastAPI 的服务器（相当于“发动机”）。</td>
+</tr>
+<tr>
+<td><strong>SQLite</strong></td>
+<td>一个文件就是一个数据库，单机零安装（这里是 <code>paper.db</code>）。</td>
+</tr>
+<tr>
+<td><strong>租约（lease）</strong></td>
+<td>带过期时间的占用凭证：领任务时写“我占到 X 点”，干活时不断续期，过期就判“人没了”。</td>
+</tr>
+<tr>
+<td><strong>Worker</strong></td>
+<td>后台常驻进程，专门领队干活，和网页进程分开。</td>
+</tr>
+<tr>
+<td><strong>轮询（poll）</strong></td>
+<td>前端每隔几秒问一次“好了吗”。</td>
+</tr>
+<tr>
+<td><strong>流式（SSE）</strong></td>
+<td>模型边生成边往回吐，前端/后端一行行收。</td>
+</tr>
+<tr>
+<td><strong>原子写</strong></td>
+<td>先写临时文件再改名替换，避免别人读到“写了一半”的文件。</td>
+</tr>
+<tr>
+<td><strong>span</strong></td>
+<td>PDF 里一段连续同样格式的文字（最小文本单元）。</td>
+</tr>
+<tr>
+<td><strong>bbox</strong></td>
+<td>一个矩形框的坐标 <code>[x0,y0,x1,y1]</code>，用来定位文字/图片。</td>
+</tr>
+<tr>
+<td><strong>双栏</strong></td>
+<td>学术论文常见的左右两栏排版，解析时要先判断栏宽再按栏切行。</td>
+</tr>
+<tr>
+<td><strong>占位符</strong></td>
+<td>翻译时用 <code>⟦EQ1⟧</code> 占住公式的位置，渲染时换回图片，防止模型把公式改坏。</td>
+</tr>
+<tr>
+<td><strong>术语表</strong></td>
+<td>事先定好的“英文→中文”对照（如 <code>bilingual→双语</code>），每段翻译都带上，保证全文译名一致。</td>
+</tr>
+<tr>
+<td><strong>幂等（idempotent）</strong></td>
+<td>重复执行结果不变（重复上传/重复启动不会产生两份）。</td>
+</tr>
+<tr>
+<td><strong>OCR</strong></td>
+<td>把扫描图片里的字识别成文字（这里用 GLM 视觉模型）。</td>
+</tr>
+<tr>
+<td><strong>WAL</strong></td>
+<td>SQLite 的一种日志模式，读写可以同时进行，不容易互相卡住。</td>
+</tr>
+</tbody>
+</table>
+
+</main>
+</div>
+</body>
+</html>

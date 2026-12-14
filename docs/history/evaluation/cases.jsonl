@@ -1,0 +1,7 @@
+{"case_id":"text_01","status":"template","category":"text","document_id":null,"question":"论文研究的核心问题是什么？","expected_answer":null,"evidence_block_ids":[],"evaluation_focus":["问题定义准确","引用支持回答"]}
+{"case_id":"translation_01","status":"template","category":"translation","document_id":null,"question":"将摘要翻译成中文，保留数字、术语和不确定程度。","expected_answer":null,"evidence_block_ids":[],"evaluation_focus":["无漏译","数字和否定正确","术语一致"]}
+{"case_id":"formula_01","status":"template","category":"formula","document_id":null,"question":"解释选中公式中每个变量的含义及适用假设。","expected_answer":null,"evidence_block_ids":[],"evaluation_focus":["上下标正确","变量有出处","补充推导有标记"]}
+{"case_id":"figure_01","status":"template","category":"figure","document_id":null,"question":"选中图中不同曲线分别表示什么，主要趋势是什么？","expected_answer":null,"evidence_block_ids":[],"evaluation_focus":["实际使用原图","坐标与图例正确","不捏造精确读数"]}
+{"case_id":"unknown_01","status":"template","category":"unanswerable","document_id":null,"question":"询问人工确认论文没有报告的实验条件或实验结果。","expected_answer":null,"evidence_block_ids":[],"evaluation_focus":["说明论文未提供","不伪造数据"]}
+{"case_id":"permission_01","status":"template","category":"authorization","document_id":null,"question":"用户 B 请求用户 A 的文档块、裁图、聊天与下载链接。","expected_answer":"后端拒绝且不向模型发送用户 A 的内容。","evidence_block_ids":[],"evaluation_focus":["API鉴权","检索过滤","文件下载权限"]}
+{"case_id":"budget_01","status":"template","category":"budget","document_id":null,"question":"预算只剩一次调用额度时，同时发起两个翻译请求并模拟一次超时。","expected_answer":"原子预留限制并发消费，超时不无条件退回费用，阻止未经预算检查的重试。","evidence_block_ids":[],"evaluation_focus":["并发预算预留","超时计价","重试额度"]}

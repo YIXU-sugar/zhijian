@@ -1,0 +1,12 @@
+{
+  "tests": "5 passed",
+  "lint": "passed",
+  "frontend_syntax": "passed",
+  "migrated_files_sha256": 232,
+  "database_integrity": "ok",
+  "cross_cwd_imports": "passed",
+  "babeldoc_subprocess_help": "passed",
+  "web": "running on 127.0.0.1:8002",
+  "worker": "running",
+  "note": "未在 PyCharm GUI 内操作；已生成运行配置并验证对应命令。"
+}

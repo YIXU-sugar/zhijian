@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>纸间 · 双语对照稿</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="bili-page">
+<header>
+  <a class="brand" href="/">纸间<span>PAPER &amp; THOUGHT</span></a>
+  <nav>
+    <a class="nav-link" href="/">← 返回书架</a>
+    <label class="primary">＋ 上传 PDF<input id="bili-upload" type="file" accept=".pdf,application/pdf" hidden></label>
+  </nav>
+</header>
+
+<section class="bili-hero">
+  <small>BILINGUAL READING · 段落级对照</small>
+  <h1>同一篇论文，两种读法。</h1>
+  <p>段落级对照 · 公式截图保留 · 与 BabelDOC 版式译本并存</p>
+</section>
+
+<main class="bili-main">
+  <section id="bili-list-view" class="bili-library" aria-label="对照稿列表">
+    <div class="panel-head"><span>01 / BILINGUAL</span><strong>对照稿</strong></div>
+    <p id="bili-list-status" class="bili-list-status" role="status">正在读取对照稿…</p>
+    <div id="bili-list" class="bili-list" role="list"></div>
+  </section>
+
+  <section id="bili-reader" class="bili-reader" hidden aria-label="双语对照阅读器">
+    <div class="bili-toolbar">
+      <div class="bili-toolbar-title">
+        <button id="bili-back" type="button" class="bili-back">← 返回列表</button>
+        <div>
+          <small>BILINGUAL READER</small>
+          <h2 id="bili-reader-title">双语对照稿</h2>
+        </div>
+      </div>
+      <div class="bili-toolbar-actions">
+        <div id="bili-reader-metrics" class="bili-metrics" aria-label="对照稿指标"></div>
+        <a id="bili-download-md" class="bili-action" href="#" download hidden>下载 Markdown ↓</a>
+        <a id="bili-open-babel" class="bili-action" target="_blank" rel="noopener" hidden>打开 BabelDOC 译本 ↗</a>
+      </div>
+    </div>
+    <div id="bili-reader-progress" class="bili-reader-progress" hidden>
+      <p id="bili-reader-progress-text" role="status">正在生成段落级对照稿…</p>
+      <progress id="bili-reader-progress-bar" max="100" value="0"></progress>
+    </div>
+    <article id="bili-content" class="bili-content">
+      <div class="bili-placeholder">正在准备对照稿…</div>
+    </article>
+  </section>
+</main>
+
+<footer>
+  <span>纸间 · 让阅读回到思考本身</span>
+  <span id="bili-footer-status" role="status">本地工作台 · 对照稿在后台生成</span>
+</footer>
+<script src="/static/bilingual.js"></script>
+</body>
+</html>

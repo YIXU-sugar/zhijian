@@ -1,0 +1,24 @@
+{
+  "documents": {
+    "before": 18,
+    "after": 18
+  },
+  "chats": {
+    "before": 12,
+    "after": 12
+  },
+  "chat_archives": {
+    "before": 0,
+    "after": 0
+  },
+  "evidence": {
+    "before": 6486,
+    "after": 6486
+  },
+  "queue": {
+    "before": 7,
+    "after": 7
+  },
+  "copied_files_sha256_verified": 232,
+  "sqlite_integrity": "ok"
+}
